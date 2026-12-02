@@ -336,20 +336,6 @@
     motions.set(sb, finish);
   }
 
-  // A width dragged in one tab is drawn in every other tab of the browser.
-  var widths = typeof BroadcastChannel === "function" ? new BroadcastChannel("mvpl-width") : null;
-  if (widths) {
-    widths.onmessage = function (event) {
-      var data = event.data;
-      if (!data || typeof data.persist !== "string" || typeof data.width !== "number") return;
-      /** @type {NodeListOf<HTMLElement>} */ (
-        document.querySelectorAll('.mvpl-sidebar[data-mvpl-resizable][data-mvpl-persist="' + CSS.escape(data.persist) + '"]')
-      ).forEach(function (sb) {
-        sb.style.setProperty("--mvpl-dragged-w", data.width + "px");
-      });
-    };
-  }
-
   /**
    * @param {HTMLElement} sb
    * @returns {HTMLElement | null}
@@ -413,7 +399,6 @@
     var name = sb.getAttribute("data-mvpl-persist");
     if (!name) return;
     document.cookie = "mvpl-" + name + ".width=" + width + "; path=/; max-age=31536000; samesite=lax";
-    if (widths) widths.postMessage({ persist: name, width: width });
   }
 
   /**

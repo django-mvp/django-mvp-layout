@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A sidebar's reader can drag it wider or narrower. Opt a sidebar in with `resizable` on
+  `<c-layout.sidebar>` or `resizable=True` on `{% sidebar_attrs %}`, and set its limits with
+  `min-width`/`max-width` (`min_width`/`max_width`), 12rem and 32rem unless set. A sidebar that
+  collapses to an icon rail closes to it when dragged all the way in. With a `persist` name the
+  width is remembered in the `mvpl-<persist>.width` cookie and drawn by the server on the next page.
+  Sidebars that are not opted in are unchanged.
+
 ## [v0.3.0] - 2026-11-27
 
 ### Added

@@ -23,6 +23,7 @@ PAGES = (
     "heavy",
     "host-rules",
     "host-colours",
+    "resizable",
     # Not the base template: their layout code or sidebar stacking is read
     # from the URL.
     "code",

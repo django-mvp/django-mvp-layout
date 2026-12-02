@@ -52,6 +52,8 @@ on a single sidebar:
 | `--mvpl-w` | `16rem` left, `18rem` right | A sidebar's open width. The `width` argument of `{% sidebar_attrs %}` sets it, and setting it on a layout or any element around it sizes every sidebar inside. |
 | `--mvpl-drawer-w` | `20rem` | A sidebar's width as a drawer over the page. The `drawer_width` argument of `{% sidebar_attrs %}` and the `drawer-width` attribute of `<c-layout.sidebar>` set it for one sidebar. A drawer always leaves a 3.5rem strip of the page beside it to tap, so on a narrow phone it is narrower. |
 | `--mvpl-rail-w` | `4rem` | An icon rail's width. The `rail_width` argument sets it. |
+| `--mvpl-min-w`, `--mvpl-max-w` | `12rem`, `32rem` | The narrowest and widest a resizable sidebar is dragged to. The `min_width` and `max_width` arguments set them for one sidebar. |
+| `--mvpl-resizer-color` | the theme's primary colour | The line a resizable sidebar's handle draws while it is hovered, focused or dragged. |
 
 The open width and the drawer width are separate, so a sidebar can be narrow beside the page and wide enough to tap on a phone. Set either on `:root` for every sidebar of a site:
 
@@ -136,6 +138,9 @@ one exception, and are matched only together with `.mvpl-panel` or the parts ins
 | `data-mvpl-behavior` | A sidebar | `auto`, `docked` or `overlay`. |
 | `data-mvpl-state` | A sidebar | `open` or `closed`, beside the page. |
 | `data-mvpl-persist` | A sidebar | The name its state is remembered under. |
+| `data-mvpl-resizable` | A sidebar | Present on a sidebar its reader can resize. The script adds its handle, a `.mvpl-resizer` element, as the sidebar's last child. |
+| `data-mvpl-resize-label` | A sidebar | The accessible name the script gives the handle. |
+| `data-mvpl-resizing` | A sidebar | Present while its handle is being dragged. The root element has the class `mvpl-resizing` then. |
 | `data-mvpl-overlay` | A sidebar | `open` while its drawer is open. |
 | `data-mvpl-mode` | A sidebar | `docked` or `overlay`, as the stylesheet decided. |
 | `data-mvpl-rail` | A sidebar | Present while it is closed to its icon rail. |
@@ -149,7 +154,9 @@ one exception, and are matched only together with `.mvpl-panel` or the parts ins
 | Variable | Set by | Holds |
 |---|---|---|
 | `--mvpl-sidebar-bg`, `--mvpl-line` | You | Colours, as above. |
-| `--mvpl-w`, `--mvpl-drawer-w`, `--mvpl-rail-w` | You | Sizes, as above. |
+| `--mvpl-w`, `--mvpl-drawer-w`, `--mvpl-rail-w`, `--mvpl-min-w`, `--mvpl-max-w` | You | Sizes, as above. |
+| `--mvpl-resizer-color` | You | The colour of a resize handle's line, as above. |
+| `--mvpl-dragged-w` | `{% sidebar_attrs %}` and the script | The width a resizable sidebar was dragged to. |
 | `--mvpl-transition` | You | How long a sidebar takes to open and close, as above. |
 | `--mvpl-mode` | The stylesheet | `docked` or `overlay` on a sidebar. |
 | `--mvpl-areas`, `--mvpl-left-top`, `--mvpl-left-bottom`, `--mvpl-right-top`, `--mvpl-right-bottom` | `{% layout_attrs %}` | The grid and the offsets fixed sidebars stick at. |
@@ -162,6 +169,9 @@ one exception, and are matched only together with `.mvpl-panel` or the parts ins
 `mvpl-<name>` holds the open or closed state of the sidebar whose `persist` is `<name>`, with the
 value `open` or `closed`. The script writes it and `{% sidebar_attrs %}` reads it from the request.
 See [Remember a sidebar's state](plain-templates.md#remember-a-sidebars-state).
+
+`mvpl-<name>.width` holds the width, in whole pixels, that a resizable sidebar whose `persist` is
+`<name>` was dragged to. See [Let a reader resize a sidebar](plain-templates.md#let-a-reader-resize-a-sidebar).
 
 ## Change how a sidebar closes
 

@@ -31,6 +31,7 @@ BASE_PAGES = [
     "layouts-heavy",
     "layouts-host-rules",
     "layouts-host-colours",
+    "layouts-resizable",
 ]
 
 pytestmark = pytest.mark.django_db
@@ -987,6 +988,108 @@ class TestIconRail:
         settle(page)
         assert page.locator("#rail-hide").is_visible()
         assert not page.locator("#rail-only").is_visible()
+
+
+def drag_edge(page, sidebar, by):
+    """Drag a sidebar's handle along the page by this many pixels."""
+    box = page.locator(f"{sidebar} > .mvpl-resizer").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + by, y, steps=6)
+    page.mouse.up()
+
+
+class TestResizing:
+    NAV = '#resizable > .mvpl-grid > [data-mvpl-side="left"]'
+    ASIDE = '#resizable > .mvpl-grid > [data-mvpl-side="right"]'
+
+    def test_dragging_the_edge_makes_the_sidebar_wider_and_the_page_narrower(
+        self, visit
+    ) -> None:
+        page = visit("layouts-resizable")
+        page_before = rect(page, "#resizable > .mvpl-grid > .mvpl-page")["width"]
+        drag_edge(page, self.NAV, 100)
+        drag_edge(page, self.ASIDE, -50)
+        assert near(width_of(page, self.NAV), 300)
+        assert near(width_of(page, self.ASIDE), 290)
+        assert near(
+            rect(page, "#resizable > .mvpl-grid > .mvpl-page")["width"],
+            page_before - 150,
+        )
+
+    def test_the_width_stops_at_its_limits(self, visit) -> None:
+        page = visit("layouts-resizable")
+        drag_edge(page, self.ASIDE, -600)
+        assert near(width_of(page, self.ASIDE), 400)
+        drag_edge(page, self.ASIDE, 600)
+        assert near(width_of(page, self.ASIDE), 160)
+
+    def test_the_dragged_width_is_remembered_and_drawn_on_the_next_load(
+        self, visit, page
+    ) -> None:
+        visit("layouts-resizable")
+        drag_edge(page, self.NAV, 100)
+        assert remembered(page)["mvpl-drag-nav.width"] == "300"
+        page.reload()
+        assert near(width_of(page, self.NAV), 300)
+
+    def test_a_sidebar_with_no_persist_name_remembers_no_width(
+        self, visit, page
+    ) -> None:
+        visit("layouts-resizable")
+        drag_edge(page, self.ASIDE, -100)
+        assert remembered(page) == {}
+        page.reload()
+        assert near(width_of(page, self.ASIDE), 240)
+
+    def test_dragged_in_past_halfway_to_its_rail_the_sidebar_closes_to_it(
+        self, visit, page
+    ) -> None:
+        page = visit("layouts-resizable")
+        # Its narrowest is 160px and its rail 64px, so it closes below 112px.
+        drag_edge(page, self.NAV, -80)
+        assert state_of(page, self.NAV) == "open"
+        assert near(width_of(page, self.NAV), 160)
+        drag_edge(page, self.NAV, -60)
+        assert state_of(page, self.NAV) == "closed"
+        assert page.locator(self.NAV).get_attribute("data-mvpl-rail") is not None
+        assert remembered(page)["mvpl-drag-nav"] == "closed"
+
+    def test_dragged_out_of_its_rail_the_sidebar_opens_to_the_pointer(
+        self, visit, page
+    ) -> None:
+        remember_in_browser(page, "mvpl-drag-nav", "closed")
+        page = visit("layouts-resizable")
+        drag_edge(page, self.NAV, 236)
+        assert state_of(page, self.NAV) == "open"
+        assert near(width_of(page, self.NAV), 300)
+        assert remembered(page)["mvpl-drag-nav"] == "open"
+
+    def test_a_drawer_and_a_closed_sidebar_have_no_handle(self, visit) -> None:
+        page = visit("layouts-resizable")
+        page.locator("#aside-toggle").click()
+        assert page.locator(f"{self.ASIDE} > .mvpl-resizer").is_hidden()
+        page.locator("#resizable-box").evaluate("box => (box.style.width = '500px')")
+        settle(page)
+        assert mode_of(page, self.NAV) == "overlay"
+        assert page.locator(f"{self.NAV} > .mvpl-resizer").is_hidden()
+
+    def test_the_arrow_keys_move_a_focused_handle(self, visit) -> None:
+        page = visit("layouts-resizable")
+        handle = page.locator(f"{self.NAV} > .mvpl-resizer")
+        handle.focus()
+        assert handle.get_attribute("aria-valuemin") == "160"
+        assert handle.get_attribute("aria-valuemax") == "400"
+        page.keyboard.press("ArrowRight")
+        page.keyboard.press("ArrowRight")
+        assert near(width_of(page, self.NAV), 232)
+        assert handle.get_attribute("aria-valuenow") == "232"
+
+    def test_right_to_left_the_edge_is_dragged_the_other_way(self, visit_rtl) -> None:
+        page = visit_rtl("layouts-resizable")
+        drag_edge(page, self.NAV, -100)
+        assert near(width_of(page, self.NAV), 300)
 
 
 def drawer_open(page, selector):

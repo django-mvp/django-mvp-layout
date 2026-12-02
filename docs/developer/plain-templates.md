@@ -113,7 +113,7 @@ sidebar of a page an id of its own when layouts are nested or a template is incl
 ## `{% sidebar_attrs %}`
 
 ```
-{% sidebar_attrs side collapse breakpoint behavior persist closed width rail_width css_class style transition drawer_width %}
+{% sidebar_attrs side collapse breakpoint behavior persist closed width rail_width css_class style transition drawer_width resizable min_width max_width %}
 ```
 
 Every argument is optional and can be given by name. The tag writes the sidebar's `class` and
@@ -133,6 +133,9 @@ Every argument is optional and can be given by name. The tag writes the sidebar'
 | `style` | Declarations added after the sidebar's own. | none |
 | `transition` | How long the sidebar takes to open and close, as a CSS time such as `300ms`. | `0.2s` beside the page, `0.25s` as a drawer |
 | `drawer_width` | Its width as a drawer over the page, as a CSS length. | `20rem` |
+| `resizable` | `True` gives the sidebar a handle its reader drags to make it wider or narrower. See [Let a reader resize a sidebar](#let-a-reader-resize-a-sidebar). | `False` |
+| `min_width` | The narrowest a resizable sidebar is dragged to, as a CSS length. | `12rem` |
+| `max_width` | The widest a resizable sidebar is dragged to, as a CSS length. | `32rem` |
 
 A value outside the choices raises `LayoutOptionError`, and its message names the choices.
 
@@ -217,6 +220,29 @@ time the reader toggles the sidebar beside the page. A drawer is never remembere
   left it across pages written with different layouts.
 - **A value that is neither `open` nor `closed` is ignored.**
 - **A sidebar with `collapse="none"` ignores the cookie**, because it is always open.
+
+## Let a reader resize a sidebar
+
+Give `{% sidebar_attrs %}` `resizable=True` and the sidebar gets a handle on its edge beside the
+page. Its reader drags the handle to make the sidebar wider or narrower, or focuses it and presses
+the left and right arrow keys.
+
+```django
+<aside {% sidebar_attrs "left" collapse="icons" persist="nav" resizable=True min_width="12rem" max_width="24rem" %} aria-label="Navigation">
+```
+
+- **The width stops at `min_width` and `max_width`.** Without them it stops at 12rem and 32rem.
+  `--mvpl-min-w` and `--mvpl-max-w` set the limits for every sidebar of a site.
+- **The handle shows only beside the page.** A drawer, and a sidebar closed off the side, have none,
+  and a drawer keeps its `drawer_width`.
+- **A sidebar with `collapse="icons"` closes to its rail when dragged all the way in**, past halfway
+  from its narrowest width to its rail, and opens again when its rail is dragged out. The open or
+  closed state is remembered as a toggle's is.
+- **With a `persist` name the width is remembered.** The script writes it in pixels to the cookie
+  `mvpl-<persist>.width` when a drag ends, and the tag draws it from the request, so the next page
+  is drawn at that width from its first paint. Another tab of the same browser takes the width the
+  next time it loads a page. A remembered width outside the limits is drawn at the nearer one.
+- **Without a `persist` name** the width lasts until the page is left.
 
 ## Stack a sidebar's content
 

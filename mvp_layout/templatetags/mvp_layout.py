@@ -317,8 +317,8 @@ def sidebar_attrs(
             f"--mvpl-rail-w: {rail_width};" if rail_width else "",
             f"--mvpl-transition: {transition};" if transition else "",
             f"--mvpl-drawer-w: {drawer_width};" if drawer_width else "",
-            f"--mvpl-min-w: {min_width};" if resizable and min_width else "",
-            f"--mvpl-max-w: {max_width};" if resizable and max_width else "",
+            f"--mvpl-min-w: {min_width};" if min_width else "",
+            f"--mvpl-max-w: {max_width};" if max_width else "",
             f"--mvpl-dragged-w: {dragged}px;" if dragged else "",
             style.strip(),
         )
