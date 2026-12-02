@@ -1086,6 +1086,16 @@ class TestResizing:
         assert near(width_of(page, self.NAV), 232)
         assert handle.get_attribute("aria-valuenow") == "232"
 
+    def test_focusing_a_rail_handle_keeps_the_width_the_sidebar_opens_to(
+        self, visit, page
+    ) -> None:
+        remember_in_browser(page, "mvpl-drag-nav", "closed")
+        remember_in_browser(page, "mvpl-drag-nav.width", "300")
+        page = visit("layouts-resizable")
+        page.locator(f"{self.NAV} > .mvpl-resizer").focus()
+        page.locator("#rail-toggle").click()
+        assert near(width_of(page, self.NAV), 300)
+
     def test_right_to_left_the_edge_is_dragged_the_other_way(self, visit_rtl) -> None:
         page = visit_rtl("layouts-resizable")
         drag_edge(page, self.NAV, -100)

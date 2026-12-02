@@ -309,7 +309,9 @@ def sidebar_attrs(
         request=context.get("request"),
     )
     resizable = resizable is True
-    dragged = Sidebar.dragged_width(persist, context.get("request")) if resizable else None
+    dragged = (
+        Sidebar.dragged_width(persist, context.get("request")) if resizable else None
+    )
     style = " ".join(
         part
         for part in (

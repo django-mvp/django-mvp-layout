@@ -382,10 +382,9 @@
   function describeWidth(sb) {
     var handle = resizer(sb);
     if (!handle) return;
-    var now = sb.offsetWidth;
-    handle.setAttribute("aria-valuemin", String(dragTo(sb, 0)));
-    handle.setAttribute("aria-valuemax", String(dragTo(sb, 1e5)));
-    handle.setAttribute("aria-valuenow", String(dragTo(sb, now)));
+    handle.setAttribute("aria-valuemin", String(pixels(sb, "var(--mvpl-min-w, 12rem)")));
+    handle.setAttribute("aria-valuemax", String(pixels(sb, "var(--mvpl-max-w, 32rem)")));
+    handle.setAttribute("aria-valuenow", String(sb.offsetWidth));
   }
 
   /**
