@@ -1,6 +1,6 @@
 // @ts-check
 /*
- * The behaviour of a layout: sidebar toggles, drawers, remembered state.
+ * The behaviour of a layout: sidebar toggles, drawers, resizing, remembered state.
  *
  * Load it in the head, without defer. Each layout mounts itself from a script
  * right after its markup, so its sidebars and toggles are settled before the
@@ -200,6 +200,10 @@
         el.hidden = !(target && (parts[1] === "closed" ? !visible : visible));
       }
     });
+    sidebars(root).forEach(function (sb) {
+      var handle = resizer(sb);
+      if (handle) handle.hidden = !(mode(sb) === "docked" && (isVisible(sb) || sb.hasAttribute("data-mvpl-rail")));
+    });
     measure(root);
     lockPage();
     // A resize or a repeated sync that changes nothing is not a change.
@@ -333,6 +337,144 @@
   }
 
   /**
+   * @param {HTMLElement} sb
+   * @returns {HTMLElement | null}
+   */
+  function resizer(sb) {
+    return sb.querySelector(":scope > .mvpl-resizer");
+  }
+
+  /**
+   * Whether the sidebar grows towards the left of the screen, as a right
+   * sidebar does, and a left one in right-to-left.
+   * @param {HTMLElement} sb
+   */
+  function growsLeft(sb) {
+    return (sb.getAttribute("data-mvpl-side") === "right") !== (getComputedStyle(sb).direction === "rtl");
+  }
+
+  /**
+   * The width the sidebar takes when dragged to this many pixels, which the
+   * stylesheet keeps between its limits.
+   * @param {HTMLElement} sb
+   * @param {number} px
+   */
+  function dragTo(sb, px) {
+    sb.style.setProperty("--mvpl-dragged-w", Math.round(px) + "px");
+    return sb.offsetWidth;
+  }
+
+  /**
+   * A length the sidebar's custom properties give, in pixels.
+   * @param {HTMLElement} sb
+   * @param {string} length
+   */
+  function pixels(sb, length) {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:" + length;
+    sb.appendChild(probe);
+    var px = probe.offsetWidth;
+    probe.remove();
+    return px;
+  }
+
+  /** @param {HTMLElement} sb */
+  function describeWidth(sb) {
+    var handle = resizer(sb);
+    if (!handle) return;
+    handle.setAttribute("aria-valuemin", String(pixels(sb, "var(--mvpl-min-w, 12rem)")));
+    handle.setAttribute("aria-valuemax", String(pixels(sb, "var(--mvpl-max-w, 32rem)")));
+    handle.setAttribute("aria-valuenow", String(sb.offsetWidth));
+  }
+
+  /**
+   * Hold the sidebar at the width it has, and remember it under its persist name.
+   * @param {HTMLElement} sb
+   */
+  function keepWidth(sb) {
+    var width = dragTo(sb, sb.offsetWidth);
+    var handle = resizer(sb);
+    if (handle) handle.setAttribute("aria-valuenow", String(width));
+    var name = sb.getAttribute("data-mvpl-persist");
+    if (!name) return;
+    document.cookie = "mvpl-" + name + ".width=" + width + "; path=/; max-age=31536000; samesite=lax";
+  }
+
+  /**
+   * Give a resizable sidebar its handle: dragged with the pointer, or moved by
+   * the arrow keys once focused.
+   * @param {HTMLElement} sb
+   */
+  function addResizer(sb) {
+    if (!sb.hasAttribute("data-mvpl-resizable") || resizer(sb)) return;
+    var handle = document.createElement("div");
+    handle.className = "mvpl-resizer";
+    handle.tabIndex = 0;
+    handle.setAttribute("role", "separator");
+    handle.setAttribute("aria-orientation", "vertical");
+    handle.setAttribute("aria-controls", sb.id);
+    var label = sb.getAttribute("data-mvpl-resize-label");
+    if (label) handle.setAttribute("aria-label", label);
+    handle.addEventListener("focus", function () {
+      describeWidth(sb);
+    });
+    handle.addEventListener("keydown", function (event) {
+      if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || sb.hasAttribute("data-mvpl-rail")) return;
+      event.preventDefault();
+      var wider = (event.key === "ArrowLeft") === growsLeft(sb);
+      dragTo(sb, sb.offsetWidth + (wider ? 16 : -16));
+      keepWidth(sb);
+    });
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      // The edge away from the handle stays where it is.
+      var rect = sb.getBoundingClientRect();
+      var left = growsLeft(sb);
+      var anchor = left ? rect.right : rect.left;
+      var root = /** @type {HTMLElement} */ (ownRoot(sb));
+      // A sidebar with an icon rail closes to it when dragged in past halfway
+      // from its narrowest to the rail, and opens again when dragged out past it.
+      var railing = sb.getAttribute("data-mvpl-collapse") === "icons";
+      var snap = railing ? (pixels(sb, "var(--mvpl-rail-w)") + pixels(sb, "var(--mvpl-min-w, 12rem)")) / 2 : 0;
+      var before = sb.style.getPropertyValue("--mvpl-dragged-w");
+      sb.setAttribute("data-mvpl-resizing", "");
+      document.documentElement.classList.add("mvpl-resizing");
+      /** @param {PointerEvent} move */
+      function follow(move) {
+        var width = left ? anchor - move.clientX : move.clientX - anchor;
+        if (railing) {
+          var rail = width < snap;
+          if (rail !== sb.hasAttribute("data-mvpl-rail")) {
+            sb.setAttribute("data-mvpl-state", rail ? "closed" : "open");
+            remember(sb);
+            sync(root);
+          }
+          if (rail) return;
+        }
+        dragTo(sb, width);
+      }
+      function stop() {
+        handle.removeEventListener("pointermove", follow);
+        handle.removeEventListener("pointerup", stop);
+        handle.removeEventListener("pointercancel", stop);
+        sb.removeAttribute("data-mvpl-resizing");
+        document.documentElement.classList.remove("mvpl-resizing");
+        // Closed to its rail, it keeps the width it opens to.
+        if (sb.hasAttribute("data-mvpl-rail")) {
+          if (before) sb.style.setProperty("--mvpl-dragged-w", before);
+          else sb.style.removeProperty("--mvpl-dragged-w");
+        } else keepWidth(sb);
+      }
+      handle.addEventListener("pointermove", follow);
+      handle.addEventListener("pointerup", stop);
+      handle.addEventListener("pointercancel", stop);
+    });
+    sb.appendChild(handle);
+  }
+
+  /**
    * @param {HTMLElement} root
    * @param {string | null} side
    * @param {HTMLElement | null} opener
@@ -383,6 +525,7 @@
     // A toggle names the sidebar it controls, which needs an id.
     sidebars(root).forEach(function (sb) {
       if (!sb.id) sb.id = "mvpl-sidebar-" + ++uid;
+      addResizer(sb);
     });
     if (!observers.has(root)) {
       var observer = new ResizeObserver(function () {

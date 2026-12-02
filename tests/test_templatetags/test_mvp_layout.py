@@ -401,6 +401,65 @@ class TestSidebarCookie:
         assert left["data-mvpl-state"] == right["data-mvpl-state"] == "closed"
 
 
+class TestResizableSidebar:
+    """A sidebar the reader resizes, and the width it is drawn at."""
+
+    def test_resizable_marks_the_sidebar_and_names_its_handle(self):
+        attrs = render_tag("{% sidebar_attrs resizable=True %}")
+
+        assert "data-mvpl-resizable" in attrs
+        assert attrs["data-mvpl-resize-label"]
+
+    def test_a_sidebar_is_not_resizable_unless_asked(self):
+        attrs = render_tag("{% sidebar_attrs %}")
+
+        assert "data-mvpl-resizable" not in attrs
+        assert "data-mvpl-resize-label" not in attrs
+
+    def test_the_limits_are_written_as_variables(self):
+        attrs = render_tag(
+            '{% sidebar_attrs resizable=True min_width="10rem" max_width="40rem" %}'
+        )
+
+        assert style_variables(attrs) == {
+            "--mvpl-min-w": "10rem",
+            "--mvpl-max-w": "40rem",
+        }
+
+    def test_the_remembered_width_is_drawn(self):
+        attrs = render_tag(
+            '{% sidebar_attrs persist="nav" resizable=True %}',
+            {"request": request_with(**{"nav.width": "300"})},
+        )
+
+        assert style_variables(attrs) == {"--mvpl-dragged-w": "300px"}
+
+    @pytest.mark.parametrize("value", ["0", "10000", "12.5", "wide"])
+    def test_a_width_that_is_not_whole_pixels_is_ignored(self, value):
+        attrs = render_tag(
+            '{% sidebar_attrs persist="nav" resizable=True %}',
+            {"request": request_with(**{"nav.width": value})},
+        )
+
+        assert "style" not in attrs
+
+    def test_a_sidebar_that_is_not_resizable_ignores_a_remembered_width(self):
+        attrs = render_tag(
+            '{% sidebar_attrs persist="nav" %}',
+            {"request": request_with(**{"nav.width": "300"})},
+        )
+
+        assert "style" not in attrs
+
+    def test_without_a_persist_name_no_width_is_read(self):
+        attrs = render_tag(
+            "{% sidebar_attrs resizable=True %}",
+            {"request": request_with(**{"nav.width": "300"})},
+        )
+
+        assert "style" not in attrs
+
+
 class TestLayoutUid:
     """The id given to a layout or sidebar that was not given one."""
 

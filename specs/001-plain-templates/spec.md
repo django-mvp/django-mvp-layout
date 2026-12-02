@@ -218,6 +218,44 @@ by element, and assert the returned state, the sidebar's resulting state and the
 
 ---
 
+### User Story 4 - A user drags a sidebar wider or narrower (Priority: P3)
+
+A person using a site drags the edge of a sidebar beside the page to make it wider, to read long
+entries, or narrower, to give the page room. It stops at a narrowest and a widest width the
+developer set. A sidebar that closes to an icon rail closes to it when dragged all the way in, and
+opens again when its rail is dragged out. With a `persist` name, the width they left it at is the
+width it is drawn at on the next page and the next visit. The developer opts each sidebar in.
+
+**Why this priority**: the sidebars work at their set widths without it. It suits sidebars whose
+content varies in width, such as a navigation tree, and only on a wide screen.
+
+**Independent Test**: on a test page in a real browser, drag each sidebar's handle and press the
+arrow keys on it, and assert the widths drawn, the cookies written and the width drawn on reload.
+
+**Acceptance Scenarios**:
+
+1. **Given** a sidebar written with `resizable`, open beside the page, **When** the user drags the
+   handle on its edge beside the page, **Then** the sidebar follows the pointer and the page beside
+   it takes the width it gives up or loses the width it takes.
+2. **Given** a resizable sidebar with a `min_width` and a `max_width`, **When** the user drags past
+   either, **Then** the sidebar stops at that width.
+3. **Given** a resizable sidebar with a `persist` name, **When** the user drags it and loads the
+   page again, **Then** the server draws it at the dragged width from the first paint.
+4. **Given** a resizable sidebar with no `persist` name, **When** the user drags it and loads the
+   page again, **Then** it is drawn at its set width and no width is remembered.
+5. **Given** a resizable sidebar set to collapse to an icon rail, **When** the user drags it in past
+   halfway from its narrowest width to its rail, **Then** it closes to the rail, and that closed
+   state is remembered as a toggle's would be.
+6. **Given** a resizable sidebar closed to its icon rail, **When** the user drags the rail's edge
+   out past that same point, **Then** it opens and follows the pointer.
+7. **Given** a resizable sidebar that is a drawer, or closed off the side of the page, **When** the
+   page is shown, **Then** it has no handle, and the drawer keeps its own width.
+8. **Given** the handle has keyboard focus, **When** the user presses the left or right arrow key,
+   **Then** the sidebar is made narrower or wider by a step, and the handle reports the width and
+   its limits to assistive technology.
+9. **Given** a page drawn right to left, **When** the user drags a sidebar's handle, **Then** it
+   grows towards the reading end of the page, as the mirrored sidebar's edge moves.
+
 ### Edge Cases
 
 - A layout code with extra or missing spaces between its groups is read the same as the code
@@ -233,6 +271,10 @@ by element, and assert the returned state, the sidebar's resulting state and the
 - Two layouts on one page with sidebars of the same `persist` name share one remembered state.
 - A template rendered without a request (an email, a test) renders every sidebar in its options'
   state.
+- A remembered width outside a sidebar's limits, from limits the developer changed since, is drawn
+  at the nearer limit. One that is not a whole number of pixels is ignored.
+- A width dragged in one tab is drawn in another tab of the same browser the next time that tab
+  loads a page. An open tab is never resized under its reader.
 
 ## Requirements *(mandatory)*
 
@@ -246,8 +288,9 @@ by element, and assert the returned state, the sidebar's resulting state and the
 - **FR-002** (US1): `{% layout_attrs %}` MUST write a layout root's attributes from `view` (the layout
   code), `container`, `css_class` and `style`, every argument optional and nameable.
 - **FR-003** (US1): `{% sidebar_attrs %}` MUST write a sidebar's attributes from `side`, `collapse`,
-  `breakpoint`, `behavior`, `persist`, `closed`, `width`, `rail_width` and `css_class`, every
-  argument optional and nameable, with the defaults the prototype uses.
+  `breakpoint`, `behavior`, `persist`, `closed`, `width`, `rail_width`, `css_class`, `style`,
+  `transition`, `drawer_width`, `resizable`, `min_width` and `max_width`, every argument optional
+  and nameable, with the defaults the prototype uses.
 - **FR-004** (US1): A layout code MUST be read as Quasar's `QLayout` reads `view`: three groups for the
   top, middle and bottom rows, each corner naming the area that reaches it, and an upper-case
   header, sidebar or footer letter making that area fixed. A missing code means `hHh lpr fFf`.
@@ -295,6 +338,23 @@ by element, and assert the returned state, the sidebar's resulting state and the
   already right. A sidebar with no `persist` name remembers nothing. A remembered value the sidebar
   cannot take is ignored. A template without a request in its context renders the options' state.
 
+**Resizing**
+
+- **FR-026** (US4): A sidebar written with `resizable` MUST have a handle on its edge beside the page
+  while it is open there or closed to its icon rail, and no handle as a drawer or closed off the
+  side. Dragging the handle, or pressing an arrow key while it has focus, MUST set the sidebar's
+  width, kept between `min_width` and `max_width` (12rem and 32rem unless set, and
+  `--mvpl-min-w` and `--mvpl-max-w` for every sidebar of a site). The handle MUST be a focusable
+  separator that reports the width and its limits. A sidebar without `resizable` MUST behave as
+  it did.
+- **FR-027** (US4): A resizable sidebar that collapses to an icon rail MUST close to it when dragged
+  in past halfway from its narrowest width to its rail, and open when dragged out past that point,
+  remembering the state as FR-016 does.
+- **FR-028** (US4): A resizable sidebar with a `persist` name MUST remember its dragged width in
+  pixels in a cookie named `mvpl-<persist>.width`, and the server MUST draw that width so the first
+  paint is already right. A remembered width that is not a whole number of pixels from 1 to 9999
+  is ignored.
+
 **Script interface**
 
 - **FR-017** (US3): `MvpLayout(<id or element>)` MUST mount a layout, and calling it again MUST change
@@ -334,7 +394,8 @@ by element, and assert the returned state, the sidebar's resulting state and the
 
 - **Layout code**: the nine letters that arrange a layout (`CONTEXT.md`).
 - **Sidebar state**: open or closed, and docked or drawer, for each sidebar of a layout. The
-  remembered part is open or closed only, kept in the `mvpl-<persist>` cookie.
+  remembered part is open or closed, kept in the `mvpl-<persist>` cookie, and a resizable
+  sidebar's width, kept in the `mvpl-<persist>.width` cookie.
 
 ## Success Criteria *(mandatory)*
 

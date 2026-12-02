@@ -82,9 +82,12 @@ sidebar, its column takes no space, and its toggles hide.
 | `width` | `16rem` (left), `18rem` (right) | Its width while open beside the page. |
 | `drawer-width` | `20rem` | Its width as a drawer over the page. A drawer always leaves a 3.5rem strip of the page beside it. `--mvpl-drawer-w` sets it for every sidebar, see [Change a size](styling.md#change-a-size). |
 | `rail-width` | `4rem` | Its width as an icon rail. |
+| `resizable` | off | A bare attribute. Give it a handle on its edge beside the page, which the reader drags to make it wider or narrower. See [Let a reader resize a sidebar](plain-templates.md#let-a-reader-resize-a-sidebar). |
+| `min-width` | `12rem` | The narrowest a resizable sidebar is dragged to. `--mvpl-min-w` sets it for every sidebar. |
+| `max-width` | `32rem` | The widest a resizable sidebar is dragged to. `--mvpl-max-w` sets it for every sidebar. |
 | `transition` | `0.2s` beside the page, `0.25s` as a drawer | How long it takes to open and close, as a CSS time such as `300ms`. [Change how long a sidebar takes to open](styling.md#change-how-long-a-sidebar-takes-to-open) sets it for every sidebar. |
 | `closed` | off | A bare attribute. Start closed. A remembered state wins. |
-| `persist` | | A name to remember its open or closed state under, across pages and visits. |
+| `persist` | | A name to remember its open or closed state under, and a resizable sidebar's width, across pages and visits. |
 | `label` | | Its accessible name, such as Navigation. |
 | `view` | | Stack its content as a header, a body and a footer: `hbf`, `Hbf`, `hbF` or `HbF`. See [Stack a sidebar's content](#stack-a-sidebars-content). |
 | `id` | generated | The sidebar's id. |
