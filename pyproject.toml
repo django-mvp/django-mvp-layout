@@ -68,7 +68,7 @@ docs = ["fairdm-docs"]
 
 [tool.uv.sources]
 fairdm-docs = { git = "https://github.com/FAIR-DM/fairdm-docs" }
-mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.6.0" }
+mvp-shared = { git = "https://github.com/django-mvp/shared.git", tag = "v0.7.0" }
 
 [build-system]
 requires = ["hatchling"]
