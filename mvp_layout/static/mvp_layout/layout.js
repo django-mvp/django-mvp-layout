@@ -202,7 +202,7 @@
     });
     sidebars(root).forEach(function (sb) {
       var handle = resizer(sb);
-      if (handle) handle.hidden = !(mode(sb) === "docked" && isVisible(sb) && !sb.hasAttribute("data-mvpl-rail"));
+      if (handle) handle.hidden = !(mode(sb) === "docked" && (isVisible(sb) || sb.hasAttribute("data-mvpl-rail")));
     });
     measure(root);
     lockPage();
@@ -378,6 +378,20 @@
     return sb.offsetWidth;
   }
 
+  /**
+   * A length the sidebar's custom properties give, in pixels.
+   * @param {HTMLElement} sb
+   * @param {string} length
+   */
+  function pixels(sb, length) {
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:" + length;
+    sb.appendChild(probe);
+    var px = probe.offsetWidth;
+    probe.remove();
+    return px;
+  }
+
   /** @param {HTMLElement} sb */
   function describeWidth(sb) {
     var handle = resizer(sb);
@@ -421,7 +435,7 @@
       describeWidth(sb);
     });
     handle.addEventListener("keydown", function (event) {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || sb.hasAttribute("data-mvpl-rail")) return;
       event.preventDefault();
       var wider = (event.key === "ArrowLeft") === growsLeft(sb);
       dragTo(sb, sb.offsetWidth + (wider ? 16 : -16));
@@ -435,11 +449,27 @@
       var rect = sb.getBoundingClientRect();
       var left = growsLeft(sb);
       var anchor = left ? rect.right : rect.left;
+      var root = /** @type {HTMLElement} */ (ownRoot(sb));
+      // A sidebar with an icon rail closes to it when dragged in past halfway
+      // from its narrowest to the rail, and opens again when dragged out past it.
+      var railing = sb.getAttribute("data-mvpl-collapse") === "icons";
+      var snap = railing ? (pixels(sb, "var(--mvpl-rail-w)") + pixels(sb, "var(--mvpl-min-w, 12rem)")) / 2 : 0;
+      var before = sb.style.getPropertyValue("--mvpl-dragged-w");
       sb.setAttribute("data-mvpl-resizing", "");
       document.documentElement.classList.add("mvpl-resizing");
       /** @param {PointerEvent} move */
       function follow(move) {
-        dragTo(sb, left ? anchor - move.clientX : move.clientX - anchor);
+        var width = left ? anchor - move.clientX : move.clientX - anchor;
+        if (railing) {
+          var rail = width < snap;
+          if (rail !== sb.hasAttribute("data-mvpl-rail")) {
+            sb.setAttribute("data-mvpl-state", rail ? "closed" : "open");
+            remember(sb);
+            sync(root);
+          }
+          if (rail) return;
+        }
+        dragTo(sb, width);
       }
       function stop() {
         handle.removeEventListener("pointermove", follow);
@@ -447,7 +477,11 @@
         handle.removeEventListener("pointercancel", stop);
         sb.removeAttribute("data-mvpl-resizing");
         document.documentElement.classList.remove("mvpl-resizing");
-        keepWidth(sb);
+        // Closed to its rail, it keeps the width it opens to.
+        if (sb.hasAttribute("data-mvpl-rail")) {
+          if (before) sb.style.setProperty("--mvpl-dragged-w", before);
+          else sb.style.removeProperty("--mvpl-dragged-w");
+        } else keepWidth(sb);
       }
       handle.addEventListener("pointermove", follow);
       handle.addEventListener("pointerup", stop);

@@ -174,8 +174,10 @@
 }
 
 /* A resizable sidebar is as wide as the reader dragged it, kept between its
-   limits. The script adds the handle on its edge beside the page, shown only
-   while the sidebar is open there, and writes --mvpl-dragged-w. The handle
+   limits. The script adds the handle on its edge beside the page, shown while
+   the sidebar is open there or closed to its icon rail, and writes
+   --mvpl-dragged-w. Dragged in past halfway to its rail, a sidebar with one
+   closes to it, and dragged out past that point it opens again. The handle
    sits over a fixed sidebar's panel and under a fixed header. */
 .mvpl-grid > .mvpl-sidebar[data-mvpl-resizable] {
   --mvpl-sidebar-w: clamp(var(--mvpl-min-w, 12rem), var(--mvpl-dragged-w, var(--mvpl-w, 16rem)), var(--mvpl-max-w, 32rem));
@@ -198,13 +200,19 @@
   inset-inline-start: -0.25rem;
   inset-inline-end: auto;
 }
+.mvpl-sidebar[data-mvpl-side="right"] > .mvpl-resizer::after {
+  inset-inline-start: 0.25rem;
+  inset-inline-end: auto;
+}
 .mvpl-sidebar > .mvpl-resizer[hidden] { display: none; }
+/* The line is drawn just inside the sidebar's edge, over its border, so a
+   header beside the sidebar never covers half of it. */
 .mvpl-sidebar > .mvpl-resizer::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  inset-inline-start: calc(50% - 1px);
+  inset-inline-end: 0.25rem;
   width: 2px;
   transition: background-color 0.15s ease;
 }
