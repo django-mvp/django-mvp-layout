@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-02
+
 ### Added
 
 - A sidebar's reader can drag it wider or narrower. Opt a sidebar in with `resizable` on
