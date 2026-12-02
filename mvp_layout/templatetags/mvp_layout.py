@@ -22,6 +22,7 @@ from django import template
 from django.http import HttpRequest
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import SafeString
+from django.utils.translation import gettext as _
 
 from mvp_layout.view import LayoutView
 
@@ -48,6 +49,7 @@ class Sidebar:
     STATES: ClassVar[tuple[str, ...]] = ("open", "closed")
     COOKIE_PREFIX: ClassVar[str] = "mvpl-"
     PERSIST_NAME: ClassVar[re.Pattern[str]] = re.compile(r"[A-Za-z0-9_-]+")
+    PIXELS: ClassVar[re.Pattern[str]] = re.compile(r"[1-9][0-9]{0,3}")
 
     side: str
     collapse: str
@@ -147,6 +149,26 @@ class Sidebar:
             state = "open"
         return cls(side, collapse, behavior, breakpoint, state)
 
+    @classmethod
+    def dragged_width(cls, persist: object, request: HttpRequest | None) -> int | None:
+        """Read the width the reader dragged a resizable sidebar to.
+
+        The layout script writes it, in pixels, to the ``mvpl-<persist>.width``
+        cookie. The stylesheet keeps it between the sidebar's limits.
+
+        Args:
+            persist: The name the sidebar is remembered under.
+            request: The request whose cookies are read.
+
+        Returns:
+            The width in pixels, or ``None`` when none is remembered or the
+            cookie is not a whole number of pixels.
+        """
+        if not persist or request is None:
+            return None
+        remembered = request.COOKIES.get(f"{cls.COOKIE_PREFIX}{persist}.width", "")
+        return int(remembered) if cls.PIXELS.fullmatch(remembered) else None
+
 
 def write_attrs(pairs: list[tuple[str, object]]) -> SafeString:
     """Write attributes as HTML.
@@ -237,12 +259,16 @@ def sidebar_attrs(
     style="",
     transition=None,
     drawer_width=None,
+    resizable=False,
+    min_width=None,
+    max_width=None,
 ):
     """Write the attributes of a sidebar's ``<aside>``.
 
-    ``persist`` names the cookie its open or closed state is remembered under.
-    The state is read from the request, so the template needs the ``request``
-    context processor for a remembered state to be drawn.
+    ``persist`` names the cookie its open or closed state is remembered under,
+    and the width a resizable sidebar was dragged to. Both are read from the
+    request, so the template needs the ``request`` context processor for a
+    remembered state or width to be drawn.
 
     Args:
         context: The template context, which carries the request.
@@ -260,6 +286,12 @@ def sidebar_attrs(
         transition: How long it takes to open and close, as a CSS time such
             as ``300ms``.
         drawer_width: Its width as a drawer over the page, as a CSS length.
+        resizable: ``True`` gives it a handle on its edge beside the page,
+            which the reader drags to make it wider or narrower.
+        min_width: The narrowest a resizable sidebar is dragged to, as a CSS
+            length.
+        max_width: The widest a resizable sidebar is dragged to, as a CSS
+            length.
 
     Returns:
         The attributes, ready to place inside a tag.
@@ -276,6 +308,8 @@ def sidebar_attrs(
         closed=closed,
         request=context.get("request"),
     )
+    resizable = resizable is True
+    dragged = Sidebar.dragged_width(persist, context.get("request")) if resizable else None
     style = " ".join(
         part
         for part in (
@@ -283,6 +317,9 @@ def sidebar_attrs(
             f"--mvpl-rail-w: {rail_width};" if rail_width else "",
             f"--mvpl-transition: {transition};" if transition else "",
             f"--mvpl-drawer-w: {drawer_width};" if drawer_width else "",
+            f"--mvpl-min-w: {min_width};" if resizable and min_width else "",
+            f"--mvpl-max-w: {max_width};" if resizable and max_width else "",
+            f"--mvpl-dragged-w: {dragged}px;" if dragged else "",
             style.strip(),
         )
         if part
@@ -297,6 +334,8 @@ def sidebar_attrs(
             ("data-mvpl-state", sidebar.state),
             ("data-mvpl-rail", sidebar.rail),
             ("data-mvpl-persist", persist or None),
+            ("data-mvpl-resizable", resizable),
+            ("data-mvpl-resize-label", _("Resize the sidebar") if resizable else None),
             ("style", style or None),
         ]
     )
