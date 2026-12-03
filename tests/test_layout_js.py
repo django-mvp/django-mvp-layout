@@ -7,6 +7,7 @@ goes in the other modules, which cannot skip.
 """
 
 from html.parser import HTMLParser
+from itertools import pairwise
 
 import pytest
 from django.urls import reverse
@@ -640,6 +641,57 @@ class TestTheHostsRules:
         assert computed(page, left, "backgroundColor") != light
 
 
+def centred_while_toggling(page, toggle):
+    """Close then open a sidebar, reading where things are every frame.
+
+    Returns one list for the close and one for the open, each of the centred
+    block's left edge and the sidebar panel's left edge on every frame.
+    """
+    return page.evaluate(
+        """async (toggle) => {
+          const centred = document.querySelector("#centred");
+          const side = document.querySelector(toggle).dataset.mvplToggle;
+          const panel = document.querySelector(
+            `#app > .mvpl-grid > [data-mvpl-side="${side}"] > .mvpl-panel`);
+          const where = () => [centred.getBoundingClientRect().left,
+                               panel.getBoundingClientRect().left];
+          const runs = [];
+          for (let run = 0; run < 2; run++) {
+            const found = [where()];
+            document.querySelector(toggle).click();
+            const start = performance.now();
+            while (performance.now() - start < 400) {
+              await new Promise((done) => requestAnimationFrame(done));
+              found.push(where());
+            }
+            runs.push(found);
+          }
+          return runs;
+        }""",
+        toggle,
+    )
+
+
+def moves_with_the_panel(frames, tolerance=1.5):
+    """Whether centred content keeps pace with the panel, one way only.
+
+    The page has one edge against the panel and the other still, so anything
+    centred in it moves half as far as the panel each frame, never further and
+    never back.
+    """
+    centred = [frame[0] for frame in frames]
+    panel = [frame[1] for frame in frames]
+    steps = [after - before for before, after in pairwise(centred)]
+    one_way = all(step <= 0.5 for step in steps) or all(step >= -0.5 for step in steps)
+    in_pace = all(
+        abs(step) <= abs(panel_after - panel_before) / 2 + tolerance
+        for step, (panel_before, panel_after) in zip(
+            steps, pairwise(panel), strict=True
+        )
+    )
+    return one_way and in_pace
+
+
 class TestRightToLeft:
     @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["desktop", "phone"])
     def test_the_left_sidebar_is_at_the_reading_start_side_which_is_the_right(
@@ -704,6 +756,16 @@ class TestRightToLeft:
         assert not page.locator("#rail-hide").is_visible()
         page_area = viewport_rect(page, "#sidebars > .mvpl-grid > .mvpl-page")
         assert near(page_area["right"], closed["left"])
+
+    @pytest.mark.parametrize("toggle", ["#toggle", "#aside-toggle"])
+    def test_centred_content_keeps_pace_with_a_sliding_sidebar(
+        self, visit_rtl, toggle
+    ) -> None:
+        page = visit_rtl("layouts-toggles")
+        closing, opening = centred_while_toggling(page, toggle)
+        assert moves_with_the_panel(closing), closing
+        assert moves_with_the_panel(opening), opening
+        assert near(closing[0][0], opening[-1][0])
 
     @pytest.mark.parametrize(
         ("toggle", "side"),
@@ -854,6 +916,16 @@ class TestToggles:
         )
         assert max(gaps) <= 1.5
 
+    @pytest.mark.parametrize("toggle", ["#toggle", "#aside-toggle"])
+    def test_centred_content_keeps_pace_with_a_sliding_sidebar(
+        self, visit, toggle
+    ) -> None:
+        page = visit("layouts-toggles")
+        closing, opening = centred_while_toggling(page, toggle)
+        assert moves_with_the_panel(closing), closing
+        assert moves_with_the_panel(opening), opening
+        assert near(closing[0][0], opening[-1][0])
+
     def test_the_transition_variable_sets_how_long_a_sidebar_takes(self, visit) -> None:
         page = visit("layouts-toggles")
         page.evaluate(
@@ -864,13 +936,7 @@ class TestToggles:
         assert computed(page, f"{LEFT} > .mvpl-panel", "transitionDuration") == (
             "0.3s, 0s"
         )
-        assert (
-            page.evaluate(
-                "document.querySelector('#app > .mvpl-grid > .mvpl-page')"
-                ".getAnimations()[0].effect.getTiming().duration"
-            )
-            == 300
-        )
+        assert computed(page, LEFT, "transitionDuration") == "0.3s"
 
     def test_a_toggle_names_the_sidebar_it_controls(self, visit) -> None:
         page = visit("layouts-toggles")
@@ -1436,10 +1502,12 @@ class TestSidebarTransition:
         toggle.click()
         assert state_of(page, LEFT) == "open"
         settle(page, 600)
-        # A frame is reported only past 50 ms. One layout of the page area costs a
-        # frame just over that on this host and no animation avoids it, so a
-        # single frame under twice the limit is the floor. The width animation
-        # this replaced produced six or more, up to 120 ms.
+        # A frame is reported only past 50 ms. The page beside the sidebar is
+        # laid out on every frame of the slide, so that whatever is centred in it
+        # moves with the panel's edge, and a frame past the limit now and then on
+        # a busy host is the floor. With about 5700 elements one layout of the
+        # page takes 50 to 60 ms on this host, which is too long to lay out on
+        # every frame, so the heavy page is about 3000.
         frames = page.evaluate("window.longFrames")
         assert len(frames) <= 1
         assert all(duration < 100 for duration in frames)

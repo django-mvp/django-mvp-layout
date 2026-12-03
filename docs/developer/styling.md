@@ -176,17 +176,17 @@ See [Remember a sidebar's state](plain-templates.md#remember-a-sidebars-state).
 ## Change how a sidebar closes
 
 A sidebar that closes beside the page slides its panel away with `translate`, over 0.2 s unless
-[`--mvpl-transition`](#change-how-long-a-sidebar-takes-to-open) says otherwise. The script moves
-the page with the panel's edge over the same time, so it never shows an empty column or moves
-ahead of the sidebar. Closing, the column gives up its width at once and the page slides back from
-where it was. Opening, the page slides along with the panel and the column takes its width when
-the panel is in. The page is laid out once each time, not on every frame, which keeps a long page
-smooth. An icon rail changes width at once and does not slide.
+[`--mvpl-transition`](#change-how-long-a-sidebar-takes-to-open) says otherwise. Its column gives up
+or takes back its width over the same time and with the same easing, so the page beside it narrows
+or widens with the panel's edge on every frame. Whatever is centred in the page, such as a
+`max-w-3xl mx-auto` container, moves steadily one way and never jumps. The page is laid out on
+every frame of the slide, which a page of a few thousand elements takes in its stride. An icon
+rail changes width at once and does not slide.
 
 To change the slide, set `transition` and `translate` on `.mvpl-sidebar[data-mvpl-state="closed"]
-> .mvpl-panel`. The page follows the panel's first transition time. Your rule wins without extra
-specificity, because the stylesheet is in a cascade layer. `prefers-reduced-motion: reduce` turns
-the slide off.
+> .mvpl-panel`. The column follows the time and easing of the panel's first transition. Your rule
+wins without extra specificity, because the stylesheet is in a cascade layer.
+`prefers-reduced-motion: reduce` turns the slide off.
 
 ## Hooks for your own rules
 

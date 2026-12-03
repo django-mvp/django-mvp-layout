@@ -137,12 +137,19 @@
    panel empty instead. */
 .mvpl-grid > .mvpl-sidebar:has(> .mvpl-panel:empty) { display: none; }
 
-/* Closed beside the page: slid away, or an icon rail. The column gives up its
-   width at once, and the panel slides over the page by a transform, which costs
-   the page one layout, not one on every frame. */
+/* Closed beside the page: slid away, or an icon rail. A sidebar that slides
+   away gives up its column's width as its panel slides, in step with it, so
+   the page beside it narrows or widens on every frame and whatever is centred
+   in it moves one way only. The script gives the column the panel's time and
+   easing for as long as it slides. The panel keeps its open width throughout. A
+   right sidebar's panel is held against the column's far edge, so it slides in
+   from the side of the layout as the column widens. */
 .mvpl-grid > .mvpl-sidebar[data-mvpl-collapse="offcanvas"] > .mvpl-panel {
   position: relative;
   z-index: 20;
+}
+.mvpl-grid > .mvpl-sidebar[data-mvpl-collapse="offcanvas"][data-mvpl-side="right"] > .mvpl-panel {
+  margin-inline-start: calc(100% - var(--mvpl-sidebar-w));
 }
 .mvpl-grid > .mvpl-sidebar[data-mvpl-state="closed"][data-mvpl-collapse="offcanvas"] {
   width: 0;
@@ -155,17 +162,7 @@
   translate: calc(-100% * var(--mvpl-dir)) 0;
 }
 .mvpl-grid > .mvpl-sidebar[data-mvpl-state="closed"][data-mvpl-collapse="offcanvas"][data-mvpl-side="right"] > .mvpl-panel {
-  margin-inline-start: calc(var(--mvpl-sidebar-w) * -1);
   translate: calc(100% * var(--mvpl-dir)) 0;
-}
-/* While a docked sidebar slides, the script moves the page, and whatever else
-   starts after the sidebar, with the panel's edge, so it never shows an empty
-   column or moves ahead of the panel. It sets data-mvpl-moving on the sidebar for
-   as long as the slide lasts. Opening, the column takes its width only when the
-   panel is in. */
-.mvpl-grid > .mvpl-sidebar[data-mvpl-moving="opening"] { width: 0; }
-.mvpl-grid > .mvpl-sidebar[data-mvpl-moving="opening"][data-mvpl-side="right"] > .mvpl-panel {
-  margin-inline-start: calc(var(--mvpl-sidebar-w) * -1);
 }
 .mvpl-grid > .mvpl-sidebar[data-mvpl-state="closed"][data-mvpl-collapse="icons"] { width: var(--mvpl-rail-w); }
 .mvpl-grid > .mvpl-sidebar[data-mvpl-state="closed"][data-mvpl-collapse="icons"] > .mvpl-panel {
