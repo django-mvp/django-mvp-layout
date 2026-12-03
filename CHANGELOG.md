@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.4.1] - 2026-12-03
+
 ### Fixed
 
 - Opening a sidebar beside the page no longer makes centred content jump. The page used to slide
