@@ -642,21 +642,27 @@ class TestTheHostsRules:
 
 
 def centred_while_toggling(page, toggle):
-    """Close then open a sidebar, reading the centred block's left edge every frame.
+    """Close then open a sidebar, reading where things are every frame.
 
-    Returns one list of edges for the close and one for the open.
+    Returns one list for the close and one for the open, each of the centred
+    block's left edge and the sidebar panel's left edge on every frame.
     """
     return page.evaluate(
         """async (toggle) => {
           const centred = document.querySelector("#centred");
+          const side = document.querySelector(toggle).dataset.mvplToggle;
+          const panel = document.querySelector(
+            `#app > .mvpl-grid > [data-mvpl-side="${side}"] > .mvpl-panel`);
+          const where = () => [centred.getBoundingClientRect().left,
+                               panel.getBoundingClientRect().left];
           const runs = [];
           for (let run = 0; run < 2; run++) {
-            const found = [centred.getBoundingClientRect().left];
+            const found = [where()];
             document.querySelector(toggle).click();
             const start = performance.now();
             while (performance.now() - start < 400) {
               await new Promise((done) => requestAnimationFrame(done));
-              found.push(centred.getBoundingClientRect().left);
+              found.push(where());
             }
             runs.push(found);
           }
@@ -666,12 +672,24 @@ def centred_while_toggling(page, toggle):
     )
 
 
-def one_way(edges, tolerance=0.5):
-    """Whether a series of edges only ever moves in one direction."""
-    steps = [after - before for before, after in pairwise(edges)]
-    return all(step <= tolerance for step in steps) or all(
-        step >= -tolerance for step in steps
+def moves_with_the_panel(frames, tolerance=1.5):
+    """Whether centred content keeps pace with the panel, one way only.
+
+    The page has one edge against the panel and the other still, so anything
+    centred in it moves half as far as the panel each frame, never further and
+    never back.
+    """
+    centred = [frame[0] for frame in frames]
+    panel = [frame[1] for frame in frames]
+    steps = [after - before for before, after in pairwise(centred)]
+    one_way = all(step <= 0.5 for step in steps) or all(step >= -0.5 for step in steps)
+    in_pace = all(
+        abs(step) <= abs(panel_after - panel_before) / 2 + tolerance
+        for step, (panel_before, panel_after) in zip(
+            steps, pairwise(panel), strict=True
+        )
     )
+    return one_way and in_pace
 
 
 class TestRightToLeft:
@@ -740,14 +758,14 @@ class TestRightToLeft:
         assert near(page_area["right"], closed["left"])
 
     @pytest.mark.parametrize("toggle", ["#toggle", "#aside-toggle"])
-    def test_centred_content_moves_one_way_while_a_sidebar_slides(
+    def test_centred_content_keeps_pace_with_a_sliding_sidebar(
         self, visit_rtl, toggle
     ) -> None:
         page = visit_rtl("layouts-toggles")
         closing, opening = centred_while_toggling(page, toggle)
-        assert one_way(closing), closing
-        assert one_way(opening), opening
-        assert near(closing[0], opening[-1])
+        assert moves_with_the_panel(closing), closing
+        assert moves_with_the_panel(opening), opening
+        assert near(closing[0][0], opening[-1][0])
 
     @pytest.mark.parametrize(
         ("toggle", "side"),
@@ -899,14 +917,14 @@ class TestToggles:
         assert max(gaps) <= 1.5
 
     @pytest.mark.parametrize("toggle", ["#toggle", "#aside-toggle"])
-    def test_centred_content_moves_one_way_while_a_sidebar_slides(
+    def test_centred_content_keeps_pace_with_a_sliding_sidebar(
         self, visit, toggle
     ) -> None:
         page = visit("layouts-toggles")
         closing, opening = centred_while_toggling(page, toggle)
-        assert one_way(closing), closing
-        assert one_way(opening), opening
-        assert near(closing[0], opening[-1])
+        assert moves_with_the_panel(closing), closing
+        assert moves_with_the_panel(opening), opening
+        assert near(closing[0][0], opening[-1][0])
 
     def test_the_transition_variable_sets_how_long_a_sidebar_takes(self, visit) -> None:
         page = visit("layouts-toggles")
