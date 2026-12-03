@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a sidebar beside the page no longer makes centred content jump. The page used to slide
+  along with the panel at its full width and only narrow once the panel was in, so a centred
+  container moved by the panel's whole width and then snapped back by half of it. Closing did the
+  same in reverse. The sidebar's column now changes width in step with the panel, so the page
+  narrows or widens on every frame and centred content moves steadily one way. A rule that changes
+  the panel's `transition` still sets the time and easing of the whole slide.
+
 ## [v0.4.0] - 2026-12-02
 
 ### Added

@@ -287,52 +287,36 @@
   }
 
   /**
-   * Slide a docked sidebar so the page beside it moves with the panel's edge,
-   * at the cost of one layout of the page. Closing, the column gives up its
-   * width at once and the areas that moved are slid back from where they were.
-   * Opening, the column keeps no width until the panel is in, the areas after it
-   * slide along with it, and the column takes its width at the end.
+   * Change a docked sidebar's column width over the time its panel slides, and
+   * with the same easing, so the page beside it narrows or widens with the
+   * panel's edge on every frame. Only here, so a sidebar dragged wider, or one
+   * the layout makes a drawer, changes width at once.
    *
-   * @param {HTMLElement} root
    * @param {HTMLElement} sb
-   * @param {boolean} opening
    */
-  function slide(root, sb, opening) {
+  function slide(sb) {
     settleMotion(sb);
-    var p = panel(sb);
     // The panel's slide is its first transition, and its time is the motion's.
-    var first = getComputedStyle(p).transitionDuration.split(",")[0].trim();
+    var style = getComputedStyle(panel(sb));
+    var first = style.transitionDuration.split(",")[0].trim();
     var time = parseFloat(first) / (first.endsWith("ms") ? 1000 : 1) || 0;
     if (!time) return;
-    var g = grid(root);
-    /** @type {HTMLElement[]} */
-    var areas = [];
-    if (sb.getAttribute("data-mvpl-side") === "left" && g) {
-      // The page always starts after the left sidebar; the header and footer
-      // only where the code puts the sidebar in their row.
-      var rows = (root.getAttribute("data-mvpl-view") || "").toLowerCase().split(" ");
-      Array.prototype.forEach.call(g.children, function (/** @type {HTMLElement} */ el) {
-        var row = el.classList.contains("mvpl-header") ? rows[0] : el.classList.contains("mvpl-footer") ? rows[2] : "";
-        if (el.classList.contains("mvpl-page") || (row && row.charAt(0) === "l")) areas.push(el);
-      });
-    }
-    // The areas are moved by the Web Animations API rather than by a class or a
-    // custom property, which would restyle every element inside the page.
-    var shift = p.getBoundingClientRect().width * (getComputedStyle(root).direction === "rtl" ? -1 : 1) + "px";
-    var frames = opening ? [{ translate: "0 0" }, { translate: shift + " 0" }] : [{ translate: shift + " 0" }, { translate: "0 0" }];
-    sb.setAttribute("data-mvpl-moving", opening ? "opening" : "closing");
-    var moves = areas.map(function (el) {
-      return el.animate(frames, { duration: time * 1000, easing: "ease", fill: "forwards" });
-    });
-    var timer = setTimeout(finish, time * 1000);
-    function finish() {
+    var easing = style.transitionTimingFunction.split(/,(?![^(]*\))/)[0].trim();
+    // A transition the host wrote on the sidebar itself is put back afterwards.
+    var own = sb.style.transition;
+    sb.style.transition = "width " + first + " " + easing;
+    // The width's own transitionend ends it; the timer is for a slide that
+    // never runs, such as one in a hidden tab.
+    var timer = setTimeout(finish, time * 1000 + 100);
+    /** @param {TransitionEvent} [event] */
+    function finish(event) {
+      if (event && (event.target !== sb || event.propertyName !== "width")) return;
       clearTimeout(timer);
+      sb.removeEventListener("transitionend", finish);
       motions.delete(sb);
-      moves.forEach(function (move) {
-        move.cancel();
-      });
-      sb.removeAttribute("data-mvpl-moving");
+      sb.style.transition = own;
     }
+    sb.addEventListener("transitionend", finish);
     motions.set(sb, finish);
   }
 
@@ -487,7 +471,7 @@
       else openOverlay(sb, opener);
     } else {
       var opening = sb.getAttribute("data-mvpl-state") !== "open";
-      if (sb.getAttribute("data-mvpl-collapse") === "offcanvas") slide(root, sb, opening);
+      if (sb.getAttribute("data-mvpl-collapse") === "offcanvas") slide(sb);
       sb.setAttribute("data-mvpl-state", opening ? "open" : "closed");
       remember(sb);
     }

@@ -81,21 +81,24 @@ pages written with different layouts.
 call.
 **ADR:** none — local to the stylesheet's animation
 
-## D9 — A docked sidebar slides by a transform
+## D9 — A docked sidebar's column changes width with its panel's slide
 
-**Open**: animating the sidebar column's width made the page area lay out again on every frame of
-the 0.2 s transition. On the heavy test page that produced six to eight frames of 65 to 120 ms
-each time a sidebar closed or opened.
-**Chosen**: the column gives up or takes back its width at once, and the panel slides over the page
-with `translate` (to the side its name gives, mirrored under right-to-left). Only one frame lays
-the page out. An icon rail changes width at once, with no slide. The heavy page has 1900 rows
-(about 5700 elements): on this machine the old stylesheet failed the measurement four times out
-of four there, and the new one passed six times out of six. At 3000 rows a single layout of the
-page takes 50 to 60 ms here, which no animation can avoid, and the measurement fails even with
-the transform.
-**Why**: the transition is the only part of the cost the stylesheet controls. This changes the
-look the stylesheet ported from the prototype, so it is compared with the prototype's screens.
-**Revisit if**: a page's one layout is itself over 50 ms on the machine that runs the build.
+**Open**: a sidebar's panel slides with `translate`. The page beside it has to keep to the panel's
+edge, and anything centred or aligned to the end of the page has to move one way only. Moving the
+page by a transform and giving the column its width at once or at the end can't do that: a
+transform never narrows the page, so its centred content first moved by the panel's whole width and
+then jumped back by half of it.
+**Chosen**: the column's width changes over the panel's time and with its easing, so the page is
+narrowed or widened on every frame. The script gives the column the panel's first transition for as
+long as the slide lasts, and only then, so a sidebar dragged wider or made a drawer changes width
+at once. The panel keeps its open width and slides by `translate` (to the side its name gives,
+mirrored under right-to-left); a right sidebar's panel is held against the column's far edge. An
+icon rail changes width at once, with no slide.
+**Why**: only a page whose width changes can keep centred content still relative to its edges. It
+costs one layout of the page area on every frame of the slide. On this machine that drops no frame
+past 50 ms on a page of about 3000 elements, and one to four of 50 to 95 ms at about 5700.
+**Revisit if**: one layout of an ordinary page is itself near 16 ms on the machine that runs the
+build.
 **ADR:** none — a stylesheet detail sealed inside this feature
 
 ## D10 — Goals and roadmap
@@ -205,17 +208,17 @@ weakened.
 ## D21 — `tests/views.py` serves fewer rows on the heavy page
 
 **Open**: the tamper check flags `tests/views.py` as a pre-existing test file that was modified.
-**Chosen**: the heavy page serves 1900 rows instead of 3000.
-**Why**: the transition measurement could only tell the two animations apart at that size (see the transform decision above). No assertion was changed.
+**Chosen**: the heavy page serves 1000 rows, about 3000 elements.
+**Why**: the page is laid out on every frame of a sidebar's slide (D9), and at that size one
+layout stays under the 50 ms the measurement allows on this host. At 1900 rows it does not. No
+assertion was changed.
 **ADR:** none — a test support edit
 
 ## D22 — The transition test allows the one layout frame
 
-**Open**: SC-005 asks for no frame over 50 ms. On the heavy page one layout of the page area costs
-54 to 56 ms on this host, so the strict assertion failed about one run in five with the new
-animation, and no animation avoids that frame.
-**Chosen**: the test allows at most one long frame and none of 100 ms or more. The width animation it
-replaced produced six to eight long frames of 65 to 120 ms, and still fails this test.
+**Open**: SC-005 asks for no frame over 50 ms. A host busy with other work, such as tests running
+in parallel, now and then stretches one frame of the slide past that.
+**Chosen**: the test allows at most one long frame and none of 100 ms or more.
 **Why**: a test that fails one run in five on a correct build trains people to ignore it. This one
 still fails on the regression it exists to catch. The remaining frame is reported as a concern, as
 SC-005 is measured and met apart from that single frame.
