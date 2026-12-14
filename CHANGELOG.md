@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation is built with fairdm-docs 0.0.2 and sphinx-daisyui 0.4.
+
 ## [v0.4.1] - 2026-12-03
 
 ### Fixed
