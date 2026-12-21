@@ -833,8 +833,8 @@ wheels = [
 
 [[package]]
 name = "fairdm-docs"
-version = "0.0.2"
-source = { git = "https://github.com/FAIR-DM/fairdm-docs#1449801bd477bae5773d47ae49a9db2f98847c07" }
+version = "0.0.3"
+source = { git = "https://github.com/FAIR-DM/fairdm-docs#cd91a2ebbdbd9d94fdbf08409c7724312f6325ce" }
 dependencies = [
     { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "docutils", version = "0.23", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
