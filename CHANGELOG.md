@@ -22,6 +22,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<!-- scriv-insert-here -->
+
+## [v0.4.2] - 2026-12-28
+
+### Changed
+
+- The documentation is built with fairdm-docs 0.0.2 and sphinx-daisyui 0.4.
+
+- The documentation is built with fairdm-docs at cd91a2e, its latest commit
+
+- CI no longer runs on draft pull requests, and a change that only touches documentation skips the test suite. The required checks keep their names and report as passed. A failing test run on `main` opens a "Tests failing on main" issue, and changes are recorded as files in `changelog.d/`.
+
+- mvp-shared 0.8.0, fairdm-docs 0.0.4 and sphinx-daisyui 0.6.0 are used for development and the documentation build.
+
 ## [v0.4.1] - 2026-12-03
 
 ### Fixed
