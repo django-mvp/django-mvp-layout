@@ -1,0 +1,10 @@
+/* The classes django-mvp-layout writes, for a project's Tailwind build to import.
+   MvpLayoutConfig.tailwind_css names this file. It defines no rule of its own and
+   carries no theme or daisyUI: the importing build supplies both. The package's
+   own rules are in static/mvp_layout/layout.css, which a page links separately. */
+
+/* Every class written in the templates and the template tags. */
+@source "..";
+
+/* The stylesheet and script the package ships are built output, not source. */
+@source not "../static";
