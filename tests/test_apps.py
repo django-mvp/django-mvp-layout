@@ -1,4 +1,4 @@
-"""The Tailwind file a project imports covers every class the package writes."""
+"""The app configuration, and the Tailwind file it names for a project's build."""
 
 import os
 import re
@@ -20,10 +20,13 @@ SIDEBAR = (
     'breakpoint="{breakpoint}" {extra}>Menu</c-layout.sidebar>'
 )
 VARIANTS = [
-    '<c-layout view="lHh LpR lff"><c-layout.page>x</c-layout.page></c-layout>',
-    '<c-layout view="hHh LpR fFf" container><c-layout.page tag="main">x</c-layout.page></c-layout>',
-    '<c-layout><c-layout.header><c-layout.toggle when="closed" />Top</c-layout.header></c-layout>',
-    '<c-layout><c-layout.toggle side="right" /><c-layout.footer>End</c-layout.footer></c-layout>',
+    "<c-layout view='lHh LpR lff'><c-layout.page>x</c-layout.page></c-layout>",
+    "<c-layout view='hHh LpR fFf' container>"
+    "<c-layout.page tag='main'>x</c-layout.page></c-layout>",
+    "<c-layout><c-layout.header><c-layout.toggle when='closed' />Top"
+    "</c-layout.header></c-layout>",
+    "<c-layout><c-layout.toggle side='right' />"
+    "<c-layout.footer>End</c-layout.footer></c-layout>",
     '<c-layout><c-layout.sidebar view="HbF"><c-layout.header>H</c-layout.header>'
     "<c-layout.body>B</c-layout.body><c-layout.footer>F</c-layout.footer>"
     "</c-layout.sidebar></c-layout>",
