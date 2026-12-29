@@ -38,6 +38,19 @@ INSTALLED_APPS = [
 ]
 ```
 
+### Your project's Tailwind build
+
+The package's own rules are in `mvp_layout/layout.css`, which a page links as shown below. Separately, the package ships `mvp_layout/tailwind/index.css`, a Tailwind source file that scans the installed `mvp_layout` package for the classes it writes, so a project that builds its stylesheet with Tailwind gets them from the same build. `MvpLayoutConfig.tailwind_css` names it. There are two ways to use it:
+
+- A project built with django-mvp names the package to django-mvp's `mvp_tailwind`, which finds the file through the app's `tailwind_css`.
+- Any other project imports the file from its own Tailwind entry stylesheet, with the path from that stylesheet to the installed package:
+
+```css
+@import "../.venv/lib/python3.12/site-packages/mvp_layout/tailwind/index.css";
+```
+
+The file lists classes and defines no rules of its own, and it carries no daisyUI or theme: your build supplies both. It does not replace `layout.css`, which a page still links.
+
 ## Usage
 
 A layout is written with Cotton components, or in a plain base template that the pages of your

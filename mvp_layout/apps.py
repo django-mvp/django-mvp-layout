@@ -16,4 +16,5 @@ class MvpLayoutConfig(AppConfig):
     name = "mvp_layout"
     label = "mvp_layout"
     verbose_name = _("Layout")
+    tailwind_css = "tailwind/index.css"
     default_auto_field = "django.db.models.BigAutoField"
