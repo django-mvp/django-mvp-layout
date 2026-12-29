@@ -100,15 +100,14 @@ class TestTailwindSource:
 
         assert (Path(config.path) / config.tailwind_css).is_file()
 
-    @pytest.mark.parametrize("source", VARIANTS)
-    def test_every_class_in_a_drawn_component_gets_a_rule(self, source, produced, render):
-        html = render(source, request=None)
+    def test_every_class_in_a_drawn_component_gets_a_rule(self, produced, render):
+        own = selector_names((STYLESHEET / "layout.css").read_text(encoding="utf-8"))
         written = {
             name
-            for match in CLASS_ATTRIBUTE.finditer(html)
+            for source in VARIANTS
+            for match in CLASS_ATTRIBUTE.finditer(render(source))
             for name in match.group(2).split()
         }
-        own = selector_names((STYLESHEET / "layout.css").read_text(encoding="utf-8"))
 
         missing = written - own - produced
         assert written
