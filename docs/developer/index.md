@@ -7,6 +7,8 @@ For a developer laying out the pages of their own Django project.
 :maxdepth: 1
 
 installation
+getting-started
+django-mvp
 ```
 
 ```{toctree}
