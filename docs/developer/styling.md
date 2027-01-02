@@ -41,7 +41,7 @@ The defaults read daisyUI's theme variables when they are there, and fall back t
 when they are not, so a layout is legible with no theme at all. Set either variable on a layout or
 on a single sidebar:
 
-```html
+```html+django
 <div id="app" {% layout_attrs style="--mvpl-sidebar-bg: var(--color-base-200);" %}>
 ```
 

@@ -42,7 +42,7 @@ These four codes cover most layouts.
 | `hHh LpR fff` | A fixed header across the top, fixed sidebars below it, and a footer that scrolls with the page. |
 | `lhh lpr lff` | Nothing fixed: the whole layout scrolls as one page. |
 
-To use a code, pass it to [`{% layout_attrs %}`](plain-templates.md#layout_attrs) on the layout's
+To use a code, pass it to [`{% layout_attrs %}`](plain-templates.md#layout-attrs) on the layout's
 root element. Leave it out to get the default.
 
 ## Fix a wrong code
